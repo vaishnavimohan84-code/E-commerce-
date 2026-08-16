@@ -1,7 +1,8 @@
 import axios from "axios";
 
+const baseURL = import.meta.env.VITE_API_BASE_URL || "/api";
 const api = axios.create({
-  baseURL: "/api",
+  baseURL,
 });
 
 // Attach JWT token to every request if user is logged in
