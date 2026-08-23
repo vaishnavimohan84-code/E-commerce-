@@ -58,7 +58,7 @@ module.exports = [
     name: "Non-Stick Cookware Set",
     description: "5-piece non-stick cookware set, dishwasher safe.",
     price: 3999,
-    image: "https://images.unsplash.com/photo-1584990347449-a8d9f4de95c2?w=500",
+    image: "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=500",
     category: "Home & Kitchen",
     brand: "ChefKing",
     countInStock: 15,
