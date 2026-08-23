@@ -3,6 +3,8 @@ import { useParams, useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import { useCart } from "../context/CartContext";
 
+const fallbackImage = "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=500";
+
 const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -33,7 +35,15 @@ const ProductDetails = () => {
 
   return (
     <div className="container product-details">
-      <img src={product.image} alt={product.name} className="detail-image" />
+      <img
+        src={product.image}
+        alt={product.name}
+        className="detail-image"
+        onError={(event) => {
+          event.currentTarget.onerror = null;
+          event.currentTarget.src = fallbackImage;
+        }}
+      />
       <div className="detail-info">
         <h2>{product.name}</h2>
         <p className="category">{product.category} · {product.brand}</p>
