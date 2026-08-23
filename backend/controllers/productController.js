@@ -1,4 +1,20 @@
+const mongoose = require("mongoose");
 const Product = require("../models/Product");
+const sampleProducts = require("../data/products");
+
+const getSampleProducts = (query) => {
+  const keyword = query.keyword?.toLowerCase();
+  const filtered = sampleProducts.filter((product) => {
+    const matchesKeyword = !keyword || product.name.toLowerCase().includes(keyword);
+    const matchesCategory = !query.category || product.category === query.category;
+    return matchesKeyword && matchesCategory;
+  });
+
+  return filtered.map((product, index) => ({
+    ...product,
+    _id: `sample-${index + 1}`,
+  }));
+};
 
 // @desc  Get all products (supports search, category filter & pagination)
 // @route GET /api/products
@@ -6,6 +22,19 @@ const getProducts = async (req, res) => {
   try {
     const pageSize = Number(req.query.limit) || 12;
     const page = Number(req.query.page) || 1;
+
+    if (mongoose.connection.readyState !== 1) {
+      const fallbackProducts = getSampleProducts(req.query);
+      const start = pageSize * (page - 1);
+      const products = fallbackProducts.slice(start, start + pageSize);
+
+      return res.json({
+        products,
+        page,
+        pages: Math.ceil(fallbackProducts.length / pageSize),
+        total: fallbackProducts.length,
+      });
+    }
 
     const keyword = req.query.keyword
       ? { name: { $regex: req.query.keyword, $options: "i" } }
@@ -31,6 +60,16 @@ const getProducts = async (req, res) => {
 // @route GET /api/products/:id
 const getProductById = async (req, res) => {
   try {
+    if (req.params.id.startsWith("sample-")) {
+      const sampleProduct = getSampleProducts({}).find((product) => product._id === req.params.id);
+      if (!sampleProduct) return res.status(404).json({ message: "Product not found" });
+      return res.json(sampleProduct);
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({ message: "Product details require a database connection" });
+    }
+
     const product = await Product.findById(req.params.id);
     if (!product) return res.status(404).json({ message: "Product not found" });
     res.json(product);
