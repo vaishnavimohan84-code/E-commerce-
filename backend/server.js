@@ -2,6 +2,7 @@ const express = require("express");
 const dotenv = require("dotenv");
 const cors = require("cors");
 const connectDB = require("./config/db");
+const { requireDatabase } = require("./middleware/dbMiddleware");
 
 dotenv.config();
 connectDB();
@@ -11,6 +12,7 @@ const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL || "*" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use("/api", requireDatabase);
 
 // Routes
 app.use("/api/auth", require("./routes/authRoutes"));
