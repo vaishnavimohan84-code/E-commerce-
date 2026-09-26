@@ -3,6 +3,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://e-commerce-1-tllz.onrender.com/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }

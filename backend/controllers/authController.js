@@ -13,10 +13,17 @@ const demoAdmin = {
 // @route POST /api/auth/register
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password, phone } = req.body;
+    const { name, password, phone } = req.body;
+    const email = req.body.email?.trim().toLowerCase();
 
     if (!name || !email || !password) {
       return res.status(400).json({ message: "Please fill all required fields" });
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        message: "Account creation is temporarily unavailable. Please check the database connection and try again.",
+      });
     }
 
     const userExists = await User.findOne({ email });

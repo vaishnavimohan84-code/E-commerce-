@@ -17,7 +17,11 @@ const Register = () => {
       await register(form.name, form.email, form.password, form.phone);
       navigate("/");
     } catch (err) {
-      setError(err.response?.data?.message || "Registration failed");
+      setError(
+        err.response?.status === 503
+          ? "The account service is unavailable. Please start the backend and check its MongoDB connection."
+          : err.response?.data?.message || "Registration failed"
+      );
     }
   };
 

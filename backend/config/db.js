@@ -6,21 +6,24 @@ const isPlaceholderUri = (uri) => {
   return /<username>|<password>|your_copied_secret_here|cluster0\.mongodb\.net/i.test(uri);
 };
 
+const localUri = "mongodb://127.0.0.1:27017/ecommerce";
+
 const connectDB = async (opts = {}) => {
   let uri = process.env.MONGO_URI;
   if (!uri || isPlaceholderUri(uri)) {
     console.warn(
       "MONGO_URI is missing or appears to contain placeholders. Falling back to local MongoDB at mongodb://127.0.0.1:27017/ecommerce"
     );
-    uri = "mongodb://127.0.0.1:27017/ecommerce";
+    uri = localUri;
   }
 
-  const maxRetries = typeof opts.maxRetries === "number" ? opts.maxRetries : 5;
+  const maxRetries = typeof opts.maxRetries === "number" ? opts.maxRetries : process.env.NODE_ENV === "production" ? 5 : 1;
   const retryDelay = typeof opts.retryDelay === "number" ? opts.retryDelay : 5000; // ms
+  const connectionOptions = { serverSelectionTimeoutMS: process.env.NODE_ENV === "production" ? 10000 : 5000 };
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
-      const conn = await mongoose.connect(uri);
+      const conn = await mongoose.connect(uri, connectionOptions);
       console.log(`MongoDB Connected: ${conn.connection.host}`);
       return;
     } catch (error) {
@@ -33,6 +36,15 @@ const connectDB = async (opts = {}) => {
           `Could not connect to MongoDB after ${maxRetries} attempts. Continuing without DB connection.`
         );
       }
+    }
+  }
+
+  if (process.env.NODE_ENV !== "production" && uri !== localUri) {
+    try {
+      await mongoose.connect(localUri, connectionOptions);
+      console.log("MongoDB Connected: local development database");
+    } catch (error) {
+      console.error(`Local MongoDB fallback failed: ${error.message}`);
     }
   }
 };

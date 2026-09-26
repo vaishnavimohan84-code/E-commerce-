@@ -2,12 +2,21 @@ const crypto = require("crypto");
 const Razorpay = require("razorpay");
 const Stripe = require("stripe");
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+const razorpay =
+  process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET
+    ? new Razorpay({
+        key_id: process.env.RAZORPAY_KEY_ID,
+        key_secret: process.env.RAZORPAY_KEY_SECRET,
+      })
+    : null;
 
 const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
+
+const ensureRazorpayConfigured = () => {
+  if (!razorpay) {
+    throw new Error("Razorpay is not configured. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to your environment.");
+  }
+};
 
 // @desc  Create a Razorpay order (called before showing checkout modal)
 // @route POST /api/payments/razorpay/order
@@ -15,6 +24,8 @@ const createRazorpayOrder = async (req, res) => {
   try {
     const { amount } = req.body; // amount in rupees
     if (!amount) return res.status(400).json({ message: "Amount is required" });
+
+    ensureRazorpayConfigured();
 
     const options = {
       amount: Math.round(amount * 100), // convert to paise
@@ -34,6 +45,12 @@ const createRazorpayOrder = async (req, res) => {
 const verifyRazorpayPayment = async (req, res) => {
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+
+    if (!process.env.RAZORPAY_KEY_SECRET) {
+      return res.status(500).json({
+        message: "Razorpay is not configured. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to your environment.",
+      });
+    }
 
     const body = `${razorpay_order_id}|${razorpay_payment_id}`;
     const expectedSignature = crypto
