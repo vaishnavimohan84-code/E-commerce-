@@ -3,13 +3,21 @@ const mongoose = require("mongoose");
 const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
 
 const isPlaceholderUri = (uri) => {
-  return /<username>|<password>|your_copied_secret_here|cluster0\.mongodb\.net/i.test(uri);
+  return /<db_username>|<username>|<password>|your_copied_secret_here|cluster0\.mongodb\.net/i.test(uri);
+};
+
+const normalizeUri = (uri) => {
+  const firstUri = uri.trim().split(/,\s*(?=mongodb(?:\+srv)?:\/\/)/i)[0];
+  return firstUri;
 };
 
 const localUri = "mongodb://127.0.0.1:27017/ecommerce";
 
 const connectDB = async (opts = {}) => {
   let uri = process.env.MONGO_URI;
+  if (uri) {
+    uri = normalizeUri(uri);
+  }
   if (!uri || isPlaceholderUri(uri)) {
     console.warn(
       "MONGO_URI is missing or appears to contain placeholders. Falling back to local MongoDB at mongodb://127.0.0.1:27017/ecommerce"
